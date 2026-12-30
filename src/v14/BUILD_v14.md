@@ -1,4 +1,4 @@
-# v14 build notes (30 Dec 2026)
+# v14 build notes (31 Dec 2026)
 
 How v14 was built from the v13 release APK.
 
@@ -12,20 +12,24 @@ How v14 was built from the v13 release APK.
 
 ## Steps
 1. Decode v13 keeping dex intact: `apktool d -s -f HryFine_YUGGWRLD_v13.apk`; take `classes7.dex`.
-2. Disassemble `classes7.dex` (`DexTool dis`) to smali; replace `com/yugg/backup/YuggV12.smali` and `YuggHome.smali` with smali built from the new Java (see below). Other classes (including `YuggPickActivity`) stay byte-identical.
-3. Compile the changed Java against stubs of the other `com.yugg.backup` classes plus `android-23.jar`, run `dx --dex` on the classes, disassemble with `DexTool dis`, copy the two new smali trees over the decoded smali, reassemble with `DexTool asm` (api 24) -> new `classes7.dex` (151,620 bytes, sha256 `8ee946540bbf331031d577795a3835545b276763993d6925610a1c7ef8727e3f`).
-4. Repack: copy the original v13 APK zip, replace only `classes7.dex` with the new file (all other entries byte-identical).
+2. Disassemble `classes7.dex` (`DexTool dis`) to smali. Only `com/yugg/backup/YuggV12*.smali` and `YuggHome*.smali` are replaced with smali built from the new Java. Other classes (`YuggPickActivity`, `YuggStyles`, `YuggAnalog`, `YuggBackup`, `DigitalCodec`) stay byte-identical to v13.
+3. Compile the changed Java against stubs of the other `com.yugg.backup` classes plus `android-23.jar`, run `dx --dex` on the classes, disassemble with `DexTool dis`, delete the old `YuggV12*.smali`/`YuggHome*.smali` from the decoded smali tree, copy the new ones in, reassemble with `DexTool asm` (api 24) -> new `classes7.dex` (151,652 bytes, sha256 `805da4cc73a75dc50f9af0923d735caca941986c42690526c6a193dce04b9a4c`).
+4. Repack: copy the original v13 APK zip, replace only `classes7.dex` (all other entries byte-identical).
 5. Align: `zipalign -p -f 4`.
-6. Sign with the working keystore (same key/cert as v13):
-   `apksigner sign --ks yuggwrldkeystore.p12 --ks-type PKCS12 --ks-pass pass:Yugg!1256 --key-pass pass:Yugg!1256 --ks-key-alias yuggwrldkeystore --out HryFine_YUGGWRLD_v14.apk aligned.apk`
-   - Keystore: `context/yuggwrldkeystore.p12.b64` (`base64 -d` -> `yuggwrldkeystore.p12`, size 2703, sha256 `a50c9beb6f03e6fbe8fa217db2b3a1aad5c40b01184d20e99675481b64b1a05f`). Alias `yuggwrldkeystore`.
-   - The old `context/yugg.keystore` does NOT open with `Yugg!1256` (corrupt or wrong password). Do not use it.
+6. Sign: `apksigner sign --ks yuggwrldkeystore.p12 --ks-type PKCS12 --ks-pass pass:Yugg!1256 --key-pass pass:Yugg!1256 --ks-key-alias yuggwrldkeystore --out HryFine_YUGGWRLD_v14.apk aligned.apk`
+   - Keystore: `context/yuggwrldkeystore.p12` (2703 B, sha256 `a50c9beb6f03e6fbe8fa217db2b3a1aad5c40b01184d20e99675481b64b1a05f`), alias `yuggwrldkeystore`.
+   - Old `context/yugg.keystore` does NOT open with `Yugg!1256`. Do not use it.
 
-## Result
-- `HryFine_YUGGWRLD_v14.apk`: 100,924,209 bytes, sha256 `ff6c483a95fdcb675dddb634d799a46246178acb83685aad954c4dc4f47b1c97`.
-- apksigner verify: OK (v2 + v3 schemes). Signer cert SHA-256 `d04645964dff26ac2abce3e8a81a1619cce26d82622e1a68a8f0f2c346c67959` = v13 cert.
-- `zipalign -c -p 4`: OK. `unzip -t`: no errors. `classes7.dex` present (151,620 bytes).
+## Result (final v14 build)
+- `HryFine_YUGGWRLD_v14.apk`: 100,924,209 bytes, sha256 `4333430ba59b278bd27dee523c8feb337bce9b9a2e6940aafa70a92e4f0bc370`.
+- apksigner verify: OK (v2 + v3). Signer cert SHA-256 `d04645964dff26ac2abce3e8a81a1619cce26d82622e1a68a8f0f2c346c67959` = v13 cert.
+- `zipalign -c -p 4`: OK. `unzip -t`: no errors. `classes7.dex` present (151,652 bytes).
 
 ## What changed in the code
-- `YuggV12`: added broadcast receiver for `watch_face_update`, `Application.ActivityLifecycleCallbacks` (onResume of `WatchFaceEditActivity` / `NewDialActivity` -> `onFaceChanged()` + forced query), `faceQuery(boolean force)`; `sync()` no longer returns early before `listen()` and on the Home page calls `YuggHome.onWatchCheck()`; `Holder.run` queries periodically; `invalidate()` also calls `YuggHome.onWatchCheck()`; `sent()` stores the pre-push code as `apre` and queries again; `analogOnWatch()` no longer treats a missing code as analog and accepts a new code only within 120 s after an analog push (or the pushed dial id), clearing the override when the code changes.
-- `YuggHome`: `sentStyle()`/`sentDiy()` call `digitalSent()` which clears the analog override (`YuggAnalog.deactivate()`) and queries the face again; added `onWatchCheck()` and `Ui.force()`; the 1 s ticker now redraws Home every tick (no window-focus gate).
+- `YuggV12`: broadcast receiver for `watch_face_update`; `ActivityLifecycleCallbacks` (onResume of `WatchFaceEditActivity`/`NewDialActivity` -> `onFaceChanged()` + forced query); `faceQuery(boolean force)`; `sync()` no longer returns early before `listen()` and on Home calls `YuggHome.onWatchCheck()`; `Holder.run` queries periodically; `invalidate()` calls `YuggHome.onWatchCheck()`; `sent()` stores `apre` and queries again; `analogOnWatch()` no longer treats a missing code as analog, accepts a new code only within 120 s after an analog push (or the pushed dial id), clears override on code change.
+- `YuggV12` hooks restored from v13 (lost when rebuilt from source): `markActive()` -> `YuggHome.analogSent(wall)`, `markActiveSaved()` -> `YuggHome.analogSentSaved(wall)`, `persistStyle()` and `persistStaged()` -> `YuggHome.sentStyle()`.
+- `YuggHome`: `sentStyle()`/`sentDiy()` call `digitalSent()` (clears analog override, queries face); added `onWatchCheck()` and `Ui.force()`; 1 s ticker redraws Home every tick (no window-focus gate).
+
+## Face rule
+- DIY and Digital tab = ONE digital space (last sent wins; Home Digital preview follows it).
+- Analog = separate space (own picture, own settings; never erased by digital sends; its view turns off when a digital face is sent or the watch reports another code).
