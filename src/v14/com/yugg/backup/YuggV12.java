@@ -339,12 +339,14 @@ final class YuggV12 {
 
     /** Analog face sent from the Analog panel. */
     static void markActive(String style, int[] t, int[] wall, int slot) {
+        YuggHome.analogSent(wall);
         sent(style, t, wall, slot);
         YuggAnalog.sp().edit().putString("marks", YuggAnalog.marksId).putInt("mtint", YuggAnalog.markTint).apply();
     }
 
     /** Analog face sent from the collection (its numerals are already part of the picture). */
     static void markActiveSaved(String style, int[] t, int[] wall, int slot) {
+        YuggHome.analogSentSaved(wall);
         sent(style, t, wall, slot);
     }
 
@@ -406,6 +408,7 @@ final class YuggV12 {
 
     /** Digital style sent from the Styles panel. */
     static void persistStyle() {
+        YuggHome.sentStyle();
         queryLater(2000L);
         if (YuggStyles.sel == null) return;
         writeStyle(YuggStyles.sel, YuggStyles.tint, YuggStyles.mvFor(YuggStyles.sel), YuggStyles.useWall);
@@ -427,6 +430,7 @@ final class YuggV12 {
     }
 
     static void persistStaged() {
+        YuggHome.sentStyle();
         queryLater(2000L);
         if (stSel == null) return;
         YuggStyles.sel = stSel;
