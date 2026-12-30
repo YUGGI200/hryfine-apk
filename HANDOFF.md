@@ -3,33 +3,36 @@
 **Last updated:** 31 Dec 2026
 **Current build:** v13 — `HryFine_YUGGWRLD_v13.apk` (GitHub Release `v13`, APK asset attached)
 **Next build:** v14
-**Testing status:** Yugg tested v13 on the phone/watch and reported the P0-A and P0-B defects in Section 4. v14 has not been built or device-tested.
-**Active task:** Fix the two v13 defects (live face refresh and digital-vs-analog face-family tracking), then verify B2–B5 and continue to P1.
-**Next step:** Obtain the v13 APK from the existing GitHub Release, decode it using the Section 6 pipeline, and implement Section 11 P0. The app source is not stored in this repo; do not block on a pre-existing decoded source tree.
+**Testing status:** Yugg tested v13 on the phone/watch and reported P0-A and P0-B in Section 4. The uploaded v13 APK was integrity-checked against the official release. v14 has not been built or device-tested.
+**Active task:** Fix P0-A live refresh and P0-B digital/analog family tracking using the actual v13 APK as the rebuild source.
+**Next step:** Obtain the required Android build tools in a build-capable environment, decode the attached/release v13 APK using Section 6, apply the P0 fixes, and verify the rebuilt APK before publishing v14.
 
-### Latest session checkpoint — 31 Dec 2026
+### Latest session checkpoint — 31 Dec 2026 (actual V13 APK inspected)
 
 **Done**
-- Read `AGENTS.md` and `HANDOFF.md` first.
-- Audited GitHub `main`, branches, pull requests, and releases.
-- Confirmed `main` had no Antigravity code commit or v14 artifact at the time of audit; the only branch was `main`, and the only release was v13.
-- Confirmed the v13 release APK is the intended rebuild starting point (Section 6); the app source is not expected to be checked into this repository.
-- Corrected the earlier checkpoint's testing statement: Yugg did test v13 and reported the issues in Section 4.
+- Yugg attached `HryFine_YUGGWRLD_v13.apk`; verified its SHA-256 exactly matches the official GitHub v13 release digest: `5bd453c80827259f33257ebcfb0fa7c9980c5fc7147c3bab3c0b65873b375242`.
+- Verified ZIP integrity (all entries pass CRC); 4,402 entries; seven DEX files.
+- Confirmed the existing signing certificate fingerprint (SHA-256): `D04645964DFF26AC2ABCE3E8A81A1619CCE26D82622E1A68A8F0F2C346C67959`. Existing APK JAR signature verification returned success. The keystore-to-APK certificate match has not yet been checked.
+- Inspected `classes7.dex` and cross-checked the source snippets and `v13/patch.py` in `HryFine_V13_handoff.md`.
+- Confirmed P0-A cause: v13's `v13/patch.py` prepends an early return to `YuggV12.sync(Activity)` for `WatchFaceEditActivity` (DIY/Home). `YuggBackup.attach` invokes `YuggAnalog.syncScreen`, which invokes `YuggV12.sync`; the early return therefore prevents the DIY screen from attaching the `Holder` ticker and registering the SharedPreferences face listener. The normal dial page does not take this early return.
+- Confirmed refresh gap: `YuggV12.listen()` registers only a SharedPreferences listener; it does not directly register for `com.lianhezhuli.hyfit.watch_face_update`. That broadcast string is in the base app's `BleDataUtils.handleWatchFaceInfo` in `classes5.dex`. The app's face-info path also updates `key_watch_face_setting`, so the preference listener can refresh when it is actually registered.
+- Confirmed P0-B causes in the shipped custom code: `analogOnWatch()` treats a missing current face code as analog, and has a permissive 120-second fallback that can lock an unrelated newly reported code as analog. `YuggHome.sentStyle()` and `sentDiy()` only update `dlast`; neither deactivates the analog preview state. This allows stale analog state to survive a digital-family send.
+- Confirmed APK assets: 79 digital dials, 31 analog dials, 17 numeral layers. All 20 recovered cleaned dials listed in Section 11 are absent from this v13 APK, as expected for P1.
 
 **Pending**
-- P0-A: live face refresh on resume, watch-face broadcast, SharedPreferences change, and ticker; query after pushes and while face screens are visible.
-- P0-B: digital DIY/custom and digital styles must share one family; analog must remain independent and only display when the reported watch face code matches the accepted analog code.
-- Verify B2–B5 and the Home/Dial/DIY flows.
-- Build v14 using the existing signing identity, publish GitHub Release `v14` with the APK asset, and provide Yugg a test checklist.
-- P1: integrate the 20 recovered cleaned dials after P0.
+- P0-A: remove the DIY early return from `YuggV12.sync`; ensure the holder/ticker and preference listener are active on both DIY/Home and Dial screens; query/refresh face state on resume and after face-info updates. Add a direct broadcast refresh hook if it can be done safely in the decoded app.
+- P0-B: make digital DIY/custom and digital styles one family; deactivate/clear analog-active tracking on every confirmed digital send; keep analog's own state and picture independent. Do not treat null or an arbitrary new code as confirmed analog.
+- Verify B2–B5 and Home/Dial/DIY collection and picture flows.
+- Build v14 with the existing signing identity, verify the signing certificate matches v13, publish Release `v14`, and give Yugg a TEST checklist.
+- P1: add the 20 recovered cleaned dials after P0.
 
 **Blockers**
-- Antigravity was stuck in a login loop and did not complete/push its work.
-- No v14 code change or APK is present in the audited GitHub state. This session has not yet decoded or modified the v13 release APK.
-- v13 has been device-tested by Yugg; v14 has not been built or device-tested.
+- Antigravity was stuck in a login loop and did not push code.
+- The APK is now available and inspected, but this execution environment has Java 21 and `javac` only. It does not have `apktool`, `android.jar`, `dx`/`d8`, `smali`/`baksmali`, `zipalign`, or `apksigner`. A safe rebuild/sign of v14 cannot be performed here with the current toolchain. `jarsigner` can verify the existing v1 signature but is not a substitute for the documented Android rebuild/sign pipeline.
+- No P0 code fix or v14 APK has been produced. v14 remains unbuilt and untested on a phone/watch.
 
 **Next step**
-- Start from the v13 APK attached to the existing GitHub Release (Section 12), decode it using the proven Section 6 pipeline, and implement P0 in Section 11. The absence of a checked-in app source tree is expected; do not ask Yugg for one as a prerequisite. Preserve the existing signing key and verify builds before making claims.
+- Use a build-capable Android environment (Antigravity/another agent with apktool + Android SDK build tools, or a functioning CI runner) with the uploaded v13 APK as input. Apply the root-cause fixes above and the Section 6 pipeline. Do not ask Yugg for a pre-decoded app source tree; it is not expected in the repo. Preserve the existing keypair and verify its certificate against the v13 certificate before signing.
 
 > **READ THIS FILE FIRST — it is the single source of truth.**
 > This file is written for any AI agent (Gemini, Claude, ChatGPT, Antigravity, Lovable, Freebuff…).
@@ -292,3 +295,4 @@ If the APK exists only as split parts/zip in the repo, join them first or ask Yu
 - **30 Dec 2026 — repo cleanup + handoff:** created this universal `HANDOFF.md`; rewrote `AGENTS.md` and `README.md`; removed `context/CHAT CONTEXT 1.pdf`, `context/CHAT CONTEXT 2.txt` and replaced `context/README.md`; added release workflow; recorded Yugg's v13 test feedback (Section 4) and the 20 recovered cleaned dials (`v13-dials/`).
 - **30 Dec 2026 — v13 GitHub Release published** with the APK asset (sha256 verified).
 - **31 Dec 2026 — Antigravity login-loop checkpoint (corrected):** Antigravity could not get past its login loop. GitHub audit found no Antigravity code commit or v14 APK in the audited state. Yugg had already tested v13 and reported P0-A/P0-B in Section 4; only v14 remains unbuilt and untested. Rebuild must start from the v13 GitHub Release APK per Section 6, not from a requested pre-existing decoded source tree. See the latest checkpoint at the top of this file.
+- **31 Dec 2026 — V13 APK inspected:** Yugg uploaded the 100,956,977-byte v13 APK; its SHA-256 matches the GitHub release digest and ZIP CRC checks pass. Inspected custom DEX and identified the concrete P0 causes: DIY early return in `YuggV12.sync`, no direct broadcast listener (preference listener is the refresh path), and permissive analog detection plus no analog deactivation on digital sends. Confirmed 79 digital / 31 analog / 17 marks in APK and all 20 P1 cleaned dials absent. No code fix or v14 build yet because this environment lacks apktool, Android SDK build tools, smali/baksmali, zipalign and apksigner. See the top checkpoint for exact findings and blockers.
