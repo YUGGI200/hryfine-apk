@@ -1,7 +1,7 @@
 # HryFine APK — Universal Handoff (all AI agents)
 
 **Last updated:** 30 Dec 2026
-**Current build:** v13 — `HryFine_YUGGWRLD_v13.apk` (GitHub Release `v13`)
+**Current build:** v13 — `HryFine_YUGGWRLD_v13.apk` (GitHub Release `v13`, APK asset attached)
 **Next build:** v14
 **Tested on a real phone/watch?** NO. v13 has not been installed on a phone or watch yet.
 **Active task:** Fix the v13 problems Yugg reported (live face refresh; digital/DIY family vs analog family), then integrate the 20 recovered cleaned dials.
@@ -74,6 +74,7 @@
 - File: `HryFine_YUGGWRLD_v13.apk`, **100,956,977 bytes**
 - SHA-256: `5bd453c80827259f33257ebcfb0fa7c9980c5fc7147c3bab3c0b65873b375242`
 - Signed with `context/yugg.keystore` (alias `yugg`); cert SHA-256 starts `d04645964dff26ac`.
+- **Published as GitHub Release `v13`** (30 Dec 2026): https://github.com/YUGGI200/hryfine-apk/releases/tag/v13 — asset `HryFine_YUGGWRLD_v13.apk`, GitHub digest matches the SHA-256 above.
 - **Not run on any phone or watch yet.**
 
 What v13 contains (per Lovable's handoff; not device-verified):
@@ -227,15 +228,21 @@ Yugg wants every build as a **GitHub Release** so he can download it any time. E
 
 - Releases page: https://github.com/YUGGI200/hryfine-apk/releases
 - Download link pattern: `https://github.com/YUGGI200/hryfine-apk/releases/download/vN/HryFine_YUGGWRLD_vN.apk`
-- **v13 release** is created by `.github/workflows/release.yml` (added 30 Dec 2026), which assembles `HryFine_YUGGWRLD_v13.apk` from `context/HryFine_YUGGWRLD_v13.zip.001…005` and attaches it.
+- **v13 release is LIVE:** https://github.com/YUGGI200/hryfine-apk/releases/tag/v13 — asset `HryFine_YUGGWRLD_v13.apk` (100,956,977 bytes; GitHub digest `sha256:5bd453c80827259f33257ebcfb0fa7c9980c5fc7147c3bab3c0b65873b375242`, matches the APK).
+- `.github/workflows/release.yml` exists for future builds, but its first run (30 Dec 2026) stayed **queued with no runner** (private-repo Actions minutes/billing not confirmed). Do not wait on it: if the job is still queued after ~5 minutes, publish directly with the method below.
 
-**For future builds (v14+):**
+**Direct upload method (no Actions needed) — used for v13:**
+1. Stage the APK as a tool-downloadable file. If Yugg put it on Google Drive: `GOOGLEDRIVE_FIND_FILE` (`name contains 'HryFine_YUGGWRLD_vN.apk'`) → `GOOGLEDRIVE_DOWNLOAD_FILE` → response field `downloaded_file_content.s3url`. The `s3key` is the URL **path** after the host (drop `?…`), e.g. `project_scope/ok_bkBnOA7zWt4E/pr_HH0KLGeox_X0/files/ukmm0w038dqj.apk`.
+2. `GITHUB_CREATE_A_RELEASE` with `tag_name: vN`, `name: "HryFine YUGGWRLD vN"`, body = `release/notes-vN.md` text, `target_commitish: main`; capture `id`.
+3. `GITHUB_UPLOAD_RELEASE_ASSET` with `release_id: <id>`, `content_type: application/vnd.android.package-archive`, `label: "HryFine YUGGWRLD vN APK"`, `asset: {name: "HryFine_YUGGWRLD_vN.apk", mimetype: "application/vnd.android.package-archive", s3key: <path from step 1>}`.
+4. Verify: returned `digest` (`sha256:…`) equals the APK's SHA-256 and `size` equals the file size.
+If the APK exists only as split parts/zip in the repo, join them first or ask Yugg to upload the single APK to Google Drive.
+
+**For future builds (preferred order):**
 1. Build and test the APK.
-2. Split it into ≤ 20 MB parts and put them in `release/`:
-   `split -b 20000000 -d -a 3 HryFine_YUGGWRLD_v14.apk release/HryFine_YUGGWRLD_v14.apk.` → `.001`, `.002`, …
-   (If an agent tool can upload a single APK under 100 MB directly, `release/HryFine_YUGGWRLD_v14.apk` also works.)
-3. Add `release/notes-v14.md` with what changed + install notes + SHA-256 + test checklist.
-4. Commit to `main`. The **Publish APK release** workflow runs on any change under `release/` (or the workflow file), finds the newest APK / split parts, reads the version from the filename (`v14`), and creates the release + asset. It can also be run manually from the Actions tab (input `version`), or with `gh release create v14 release/HryFine_YUGGWRLD_v14.apk --title "HryFine YUGGWRLD v14" --notes-file release/notes-v14.md` if you have `gh` auth.
+2. Put it in `release/`: single `release/HryFine_YUGGWRLD_vN.apk` if your tool can upload < 100 MB, else split with `split -b 20000000 -d -a 3 HryFine_YUGGWRLD_vN.apk release/HryFine_YUGGWRLD_vN.apk.` → `.001`, `.002`, …
+3. Add `release/notes-vN.md` (what changed + install notes + SHA-256 + test checklist).
+4. Commit to `main`. The **Publish APK release** workflow runs on any change under `release/` (or the workflow file), finds the newest APK / split parts, reads `vN` from the filename, and creates the release + asset. It can also be run manually from the Actions tab (input `version`). If it stays queued, use the direct upload method above.
 5. Update this file's state block + Done list.
 
 ---
@@ -251,10 +258,12 @@ Yugg wants every build as a **GitHub Release** so he can download it any time. E
 - Do not break the same-signing-key rule; a differently signed APK will not install over the old one.
 - Do not trust `README.md` boilerplate from Lovable; it was replaced.
 - Never claim watch-tested when only JVM/parity tests were run.
+- On 30 Dec 2026 the GitHub Actions job stayed queued (no runner). Releases can still be attached directly: `GITHUB_UPLOAD_RELEASE_ASSET` with the `s3key` path from a Google Drive download (Section 12).
+- Tooling gotcha: the prebuilt APK can live in Google Drive (`.../HryFine/v13/HryFine_YUGGWRLD_v13.apk`) as well as in the repo zip. Use whichever is faster.
 
 ---
 
 ## 14. CHANGELOG / SESSION LOG
 - **28 Dec 2026 — v13 built** (Lovable + Claude work). Not device-tested.
-- **30 Dec 2026 — repo cleanup + handoff:** created this universal `HANDOFF.md`; rewrote `AGENTS.md` and `README.md`; removed `context/CHAT CONTEXT 1.pdf`, `context/CHAT CONTEXT 2.txt` and replaced `context/README.md`; added release workflow + v13 GitHub Release; recorded Yugg's v13 test feedback (Section 4) and the 20 recovered cleaned dials (`v13-dials/`, committed earlier the same day).
-- **30 Dec 2026 — 20 recovered dials:** recovered from `Watch V6.zip` → `v13-dials/` (cleaned + QA report). Not yet in an APK.
+- **30 Dec 2026 — repo cleanup + handoff:** created this universal `HANDOFF.md`; rewrote `AGENTS.md` and `README.md`; removed `context/CHAT CONTEXT 1.pdf`, `context/CHAT CONTEXT 2.txt` and replaced `context/README.md`; added release workflow; recorded Yugg's v13 test feedback (Section 4) and the 20 recovered cleaned dials (`v13-dials/`).
+- **30 Dec 2026 — v13 GitHub Release published** with the APK asset (sha256 verified).
