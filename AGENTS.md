@@ -1,0 +1,1 @@
+- Keep HryFine V13 dial inputs, processing scripts, cleaned outputs, and validation together under `v13-dials/` so the offline workflow remains reproducible; the repository contains no original Android app source.

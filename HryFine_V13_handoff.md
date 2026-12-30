@@ -16,7 +16,13 @@ Chat: https://lovable.dev/chats/bf505e97-732f-42fa-b8bf-e5633eb22c03
 ## Watch folder findings
 - 17 numeral layers and the decoded 92CF dial are already in the app; the three numeral zips are identical
 - Single-number PNG pieces are not used by the app
-- 20 digital dials missing, need original .bin files: 8D9E 8DA2 9231 9232 929C 929D 929F 92BC 92BD 92BE 92DB 92E9 92EE 92EF 92F0 92F1 9309 9432 943C 9448
+- 20 digital dials were missing from the working repo; their original app-cache `.bin` files were recovered from `Watch_V6.zip` (see below).
+
+## Recovered dials from Watch_V6.zip (30 Dec 2026)
+- All 20 recovered `.bin` files are preserved under `v13-dials/source-bin/`; restored `.dial` inputs are under `v13-dials/original/` and processed files are under `v13-dials/cleaned/`.
+- The offline processor and integrity checks are `v13-dials/process_missing.py` and `v13-dials/test_cleaned.py`. It cleans metadata-classified time layers only and preserves other layers.
+- 194 time-layer images changed; the safety check kept original pixels on heavily reduced, already-transparent layers. The test confirms all 20 files decode and all 211 non-time image payloads remain unchanged.
+- The recovered dial data is not integrated into an APK yet. No phone/watch test was run.
 
 ## Still pending
 - Device/watch test of V13 (Home screen, picker, Dial Mall button, dial edges, 92EA date)
@@ -25,7 +31,7 @@ Chat: https://lovable.dev/chats/bf505e97-732f-42fa-b8bf-e5633eb22c03
 - Extra elements: date formats, battery, steps, weather, Bluetooth, notifications
 - Both (digital + analog) mode
 - 24-hour and raise-to-wake: the watch firmware ignores them
-- 20 missing dials
+- Integrate the 20 recovered `.dial` files into the app assets, rebuild the APK, and test on a phone/watch.
 
 ## Source
 
