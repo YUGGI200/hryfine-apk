@@ -1,11 +1,35 @@
 # HryFine APK — Universal Handoff (all AI agents)
 
-**Last updated:** 30 Dec 2026
+**Last updated:** 31 Dec 2026
 **Current build:** v13 — `HryFine_YUGGWRLD_v13.apk` (GitHub Release `v13`, APK asset attached)
 **Next build:** v14
-**Tested on a real phone/watch?** NO. v13 has not been installed on a phone or watch yet.
-**Active task:** Fix the v13 problems Yugg reported (live face refresh; digital/DIY family vs analog family), then integrate the 20 recovered cleaned dials.
-**Next step:** Section 11, item P0.
+**Testing status:** Yugg tested v13 on the phone/watch and reported the P0-A and P0-B defects in Section 4. v14 has not been built or device-tested.
+**Active task:** Fix the two v13 defects (live face refresh and digital-vs-analog face-family tracking), then verify B2–B5 and continue to P1.
+**Next step:** Obtain the v13 APK from the existing GitHub Release, decode it using the Section 6 pipeline, and implement Section 11 P0. The app source is not stored in this repo; do not block on a pre-existing decoded source tree.
+
+### Latest session checkpoint — 31 Dec 2026
+
+**Done**
+- Read `AGENTS.md` and `HANDOFF.md` first.
+- Audited GitHub `main`, branches, pull requests, and releases.
+- Confirmed `main` had no Antigravity code commit or v14 artifact at the time of audit; the only branch was `main`, and the only release was v13.
+- Confirmed the v13 release APK is the intended rebuild starting point (Section 6); the app source is not expected to be checked into this repository.
+- Corrected the earlier checkpoint's testing statement: Yugg did test v13 and reported the issues in Section 4.
+
+**Pending**
+- P0-A: live face refresh on resume, watch-face broadcast, SharedPreferences change, and ticker; query after pushes and while face screens are visible.
+- P0-B: digital DIY/custom and digital styles must share one family; analog must remain independent and only display when the reported watch face code matches the accepted analog code.
+- Verify B2–B5 and the Home/Dial/DIY flows.
+- Build v14 using the existing signing identity, publish GitHub Release `v14` with the APK asset, and provide Yugg a test checklist.
+- P1: integrate the 20 recovered cleaned dials after P0.
+
+**Blockers**
+- Antigravity was stuck in a login loop and did not complete/push its work.
+- No v14 code change or APK is present in the audited GitHub state. This session has not yet decoded or modified the v13 release APK.
+- v13 has been device-tested by Yugg; v14 has not been built or device-tested.
+
+**Next step**
+- Start from the v13 APK attached to the existing GitHub Release (Section 12), decode it using the proven Section 6 pipeline, and implement P0 in Section 11. The absence of a checked-in app source tree is expected; do not ask Yugg for one as a prerequisite. Preserve the existing signing key and verify builds before making claims.
 
 > **READ THIS FILE FIRST — it is the single source of truth.**
 > This file is written for any AI agent (Gemini, Claude, ChatGPT, Antigravity, Lovable, Freebuff…).
@@ -267,3 +291,4 @@ If the APK exists only as split parts/zip in the repo, join them first or ask Yu
 - **28 Dec 2026 — v13 built** (Lovable + Claude work). Not device-tested.
 - **30 Dec 2026 — repo cleanup + handoff:** created this universal `HANDOFF.md`; rewrote `AGENTS.md` and `README.md`; removed `context/CHAT CONTEXT 1.pdf`, `context/CHAT CONTEXT 2.txt` and replaced `context/README.md`; added release workflow; recorded Yugg's v13 test feedback (Section 4) and the 20 recovered cleaned dials (`v13-dials/`).
 - **30 Dec 2026 — v13 GitHub Release published** with the APK asset (sha256 verified).
+- **31 Dec 2026 — Antigravity login-loop checkpoint (corrected):** Antigravity could not get past its login loop. GitHub audit found no Antigravity code commit or v14 APK in the audited state. Yugg had already tested v13 and reported P0-A/P0-B in Section 4; only v14 remains unbuilt and untested. Rebuild must start from the v13 GitHub Release APK per Section 6, not from a requested pre-existing decoded source tree. See the latest checkpoint at the top of this file.
