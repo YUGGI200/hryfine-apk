@@ -1,0 +1,106 @@
+name: Publish APK release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'release/**'
+      - '.github/workflows/release.yml'
+      - 'context/HryFine_YUGGWRLD_v*.zip.001'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag to publish (e.g. v14). Leave empty to detect from the newest APK or zip.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Find and assemble the APK
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          mkdir -p /tmp/out
+          APK=""
+
+          # 1. A plain APK in release/
+          files=(release/*.apk)
+          if [ ${#files[@]} -gt 0 ]; then
+            APK=$(printf '%s\n' "${files[@]}" | sort -V | tail -1)
+          fi
+
+          # 2. Split parts: release/*.apk.001, .002, ...
+          if [ -z "$APK" ]; then
+            first=(release/*.apk.001)
+            if [ ${#first[@]} -gt 0 ]; then
+              base=$(printf '%s\n' "${first[@]}" | sort -V | tail -1)
+              base="${base%.001}"
+              name=$(basename "$base")
+              cat "${base}".0* > "/tmp/out/$name"
+              APK="/tmp/out/$name"
+            fi
+          fi
+
+          # 3. Split zip containing an APK: release/*.zip.001 or context/HryFine_*.zip.001
+          if [ -z "$APK" ]; then
+            zips=(release/*.zip.001 context/HryFine_*.zip.001)
+            if [ ${#zips[@]} -gt 0 ]; then
+              zbase=$(printf '%s\n' "${zips[@]}" | sort -V | tail -1)
+              zbase="${zbase%.001}"
+              cat "${zbase}".0* > /tmp/out/build.zip
+              rm -rf /tmp/out/unz
+              unzip -o -q /tmp/out/build.zip -d /tmp/out/unz
+              APK=$(find /tmp/out/unz -name '*.apk' | sort -V | tail -1)
+            fi
+          fi
+
+          if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+            echo "No APK found. Put the APK or its split parts in release/." >&2
+            exit 1
+          fi
+
+          name=$(basename "$APK")
+          ver="${{ github.event.inputs.version }}"
+          if [ -z "$ver" ]; then
+            ver=$(printf '%s' "$name" | grep -oE 'v[0-9]+(\.[0-9]+)*' | head -1 || true)
+          fi
+          if [ -z "$ver" ]; then
+            echo "Could not find a version (vN) in $name. Run the workflow with a version." >&2
+            exit 1
+          fi
+
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "Found $name ($(stat -c%s "$APK") bytes), release tag $ver"
+
+      - name: Publish the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ steps.apk.outputs.apk }}
+          NAME: ${{ steps.apk.outputs.name }}
+          VER: ${{ steps.apk.outputs.version }}
+        run: |
+          set -euo pipefail
+          NOTES="release/notes-${VER}.md"
+          if [ ! -f "$NOTES" ]; then
+            NOTES="/tmp/out/notes.md"
+            printf '# HryFine YUGGWRLD %s\n\nAPK: %s\n\n- Download the APK from the Assets below.\n- Install it over the older HryFine build (same signing key).\n- What changed and the test checklist: see HANDOFF.md in the repository.\n' "$VER" "$NAME" > "$NOTES"
+          fi
+          if gh release view "$VER" >/dev/null 2>&1; then
+            gh release upload "$VER" "$APK" --clobber
+          else
+            gh release create "$VER" "$APK" --title "HryFine YUGGWRLD ${VER}" --notes-file "$NOTES"
+          fi
+          echo "Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${VER}"
