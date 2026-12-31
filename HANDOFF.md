@@ -1,8 +1,8 @@
 # HryFine APK — Universal Handoff (all AI agents)
 
 **Last updated:** 31 Dec 2026
-**Current build:** v16 — `HryFine_YUGGWRLD_v16.apk` (built + signed, sha256 `3878583eb0828f95763295c52e021b0219fba6116c70106719337646d5563235`; P1 done: 20 cleaned dials integrated, digital dial count 79 -> 99). Built from v15 base by adding `assets/yugg/digital/*.dial` (8D9E, 8DA2, 9231, 9232, 929C, 929D, 929F, 92BC, 92BD, 92BE, 92DB, 92E9, 92EE, 92EF, 92F0, 92F1, 9309, 9432, 943C, 9448). apksigner verify OK (v2+v3), zipalign OK. NOT device-tested.
-**Next build:** v17 (P2 onward).
+**Current build:** v17 — `HryFine_YUGGWRLD_v17.apk` (built + signed, sha256 `445d3e5e8ca57033c92dbe9178ba2d7aeff44baf28beff1708daa283a5a90cc4`, size 101,232,957 B; P2 code done: 9437 minutes fix, 92EA re-cleaned, month kind 17 + year kind 25 wired, 8-param render). Built from v16 base by patching classes7.dex + 92EA.dial. apksigner verify OK (v2+v3). NOT device-tested.
+**Next build:** v18 (after Yugg's device test of v17).
 **Tested on a real phone/watch?** v13 tested by Yugg (Section 4). v14/v15/v16 NOT device-tested.
 **Active task:** P2 dial-bug analysis done (kind inventory); v16 ready for device test. Next: implement month/year rendering + 92EA black-glyph fix, needs DigitalCodec changes + device test.
 **Next step:** P2 device-test (Yugg, at home). Then P3-P6 per reconfigured roadmap below.
@@ -161,7 +161,7 @@ User confirmed on the watch: ads gone; colour wheel; draggable Export/Import/Pus
 
 **P1 — Integrate the 20 cleaned dials** (`v13-dials/cleaned/`: 8D9E, 8DA2, 9231, 9232, 929C, 929D, 929F, 92BC, 92BD, 92BE, 92DB, 92E9, 92EE, 92EF, 92F0, 92F1, 9309, 9432, 943C, 9448) into `assets/yugg/digital/`. Only after v14 is attached and tested.
 
-**P2 — Dial bugs:** B6 9437 minutes (verify `fixEls`), 92EA date/black-glyph key; B7 month/year elements, remaining unsupported dials. (Code done in v17: 9437 fix, 92EA re-cleaned, month kind 17 + year kind 25 wired. Device test pending.)
+**P2 — Dial bugs:** B6 9437 minutes (verify `fixEls`), 92EA date/black-glyph key; B7 month/year elements, remaining unsupported dials. (Code done in v17: 9437 fix present, 92EA re-cleaned with 'other' role, month kind 17 + year kind 25 wired via 8-param render. Device test pending.)
 
 **P3 — Add elements (digital + analog):** battery, steps, distance, heart rate, blood pressure, weather, Bluetooth, app icons, progress bars, seconds; style rows, colour, dustbin; battery row has "Upload custom" tile. Needs element layout decode (donor record + image group copy). Live data from app/watch. (was P5)
 
@@ -244,16 +244,17 @@ Each release: tag `vN`, title `HryFine YUGGWRLD vN`, asset `HryFine_YUGGWRLD_vN.
 **Build (updated):** `HryFine_YUGGWRLD_v17.apk`, size ~96.5MB (101,232,957 bytes), sha256 `445d3e5e8ca57033c92dbe9178ba2d7aeff44baf28beff1708daa283a5a90cc4`. Signed with `context/yuggwrldkeystore.p12` (same key, cert SHA-256 `d04645964dff26ac2abce3e8a81a1619cce26d82622e1a68a8f0f2c346c67959`), apksigner verify OK (v2+v3). Signed with `context/yuggwrldkeystore.p12` (same key, cert SHA-256 `d04645964dff26ac2abce3e8a81a1619cce26d82622e1a68a8f0f2c346c67959`), apksigner verify OK (v2+v3). GitHub Release tag `v17` created (id 505011724), no binary asset uploaded (upload needs S3 staging).
 
 **P2 changes (code):**
-- `dec/smali_classes7/com/yugg/backup/DigitalCodec.smali`: render signature already 7 params; added kind 17 (0x11) to the initial filter, to the formatting branch (formats `p6` = month as `%02d`), and to the date-role list (so its digit group is recorded in Roles.date).
-- `dec/smali_classes7/com/yugg/backup/YuggStyles.smali`: renderCont and rolesFor pass month (Calendar.MONTH+1) as p6; .locals bumped 6→8; range invoke for Integer.valueOf.
-- `YuggHome.fixEls` (9437 minutes fix) verified present in decompiled code: raises minute height to hour height when widths match and minute height < hour height (within threshold).
+- `dec/smali_classes7/com/yugg/backup/DigitalCodec.smali`: render signature extended to 8 params (added year as p7); kind 17 (0x11) month as `%02d` (p6); kind 25 (0x19) year as `%04d` (p7, 4-digit loop with gapPer); both added to initial filter and date-role list; kind-aware group matching (4x width for kind 25).
+- `dec/smali_classes7/com/yugg/backup/YuggStyles.smali`: renderCont passes Calendar.YEAR as p7; rolesFor passes dummy year 0x7e8; .locals bumped 6->8.
+- `dec/assets/yugg/digital/92EA.dial`: re-cleaned with clean_92ea.py (added 'other' role); kinds 14/15/23/25/11 become transparent; 29666 -> 28648 bytes.
+- `YuggHome.fixEls` (9437 minutes fix) verified present.
 
 **P2 verified (static):** 9437 fix present; kind 17 → month (2-digit) rendering path wired. Kind 8 (date) already renders day.
 
-**P2 deferred (needs device test / more plumbing):**
-- Year rendering (kind 25): 4-digit, needs a year value passed into render (8th param) — not yet wired. Currently kind 25 is unrendered (left as background → black block on 92EA).
-- Kinds 14, 15: single-image elements (not digit groups); black blocks on 92EA until cleaned/rendered. Root cause of 92EA black glyph = uncleaned element images (kinds 14,15,23,25,11 not in clean.py ROLE for 92EA).
+**P2 deferred (needs device test):**
+- Kinds 14, 15: single-image elements; need device feedback to confirm meaning/rendering.
 - Kinds 3,5,6,7,11,16,21,23,26: unrendered/undocumented; need device feedback to confirm meaning.
 - Kind→meaning mapping cannot be confirmed from static analysis.
+- 92EA black-glyph root cause fixed in code (re-cleaned); device test pending.
 
-**Next:** Yugg device-tests v17 (9437 minutes, 92EA black glyph, month + year rendering). On feedback: refine kind mapping, then P3–P6.
+**Next:** Yugg device-tests v17 (9437 minutes, 92EA, month + year rendering). On feedback: refine kind mapping, then P3–P6.
