@@ -1170,7 +1170,7 @@
 .end method
 
 .method public static render(Lcom/yugg/backup/DialCodec$Dial;[IIIIIII)Lcom/yugg/backup/DigitalCodec$Roles;
-    .locals 11
+    .locals 12
 
     .prologue
     .line 61
@@ -1409,7 +1409,9 @@
     .line 76
     iget-object v1, v2, Lcom/yugg/backup/DigitalCodec$Group;->ids:Ljava/util/List;
 
-    rem-int/lit8 v3, p5, 0x7
+    move/from16 v3, p5
+
+    rem-int/lit8 v3, v3, 0x7
 
     invoke-interface {v1, v3}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
@@ -1618,7 +1620,7 @@
 
     sub-int v8, v1, v3
 
-    const/4 v6, 0x4
+    const/4 v11, 0x4
 
     goto :cntdone
 
@@ -1631,10 +1633,10 @@
 
     sub-int v8, v1, v3
 
-    const/4 v6, 0x2
+    const/4 v11, 0x2
 
     :cntdone
-    add-int/lit8 v9, v6, -0x1
+    add-int/lit8 v9, v11, -0x1
 
     div-int v8, v8, v9
 
@@ -1644,7 +1646,7 @@
     move v3, v1
 
     :goto_4
-    if-ge v3, v6, :cond_d
+    if-ge v3, v11, :cond_d
 
     iget-object v1, v4, Lcom/yugg/backup/DigitalCodec$Group;->ids:Ljava/util/List;
 
@@ -1781,7 +1783,7 @@
 
     const/4 v3, 0x0
 
-    move v9, v15
+    move/from16 v9, p4
 
     invoke-static {v9}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
 

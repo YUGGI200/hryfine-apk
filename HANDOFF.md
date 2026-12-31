@@ -1,11 +1,11 @@
 # HryFine APK — Universal Handoff (all AI agents)
 
 **Last updated:** 31 Dec 2026
-**Current build:** v19 — `HryFine_YUGGWRLD_v19.apk` (built + signed, sha256 `53ae53fe3ccb07f4f0e9f5a3b891587e1bde21e8766154d9d2cba6c7da702cfb`, size 101,232,957 B). Patched classes7.dex into v18 (YuggV12 onFaceChanged now refreshes NewDialActivity preview live via reflection). apksigner verify OK (v2+v3). NOT device-tested.
-**Next build:** v20 (after Yugg's device test of v19).
-**Tested on a real phone/watch?** v13 tested by Yugg (Section 4). v14/v15/v16 NOT device-tested.
-**Active task:** P2 dial-bug analysis done (kind inventory); v16 ready for device test. Next: implement month/year rendering + 92EA black-glyph fix, needs DigitalCodec changes + device test.
-**Next step:** P2 device-test (Yugg, at home). Then P3-P6 per reconfigured roadmap below.
+**Current build:** v20 — `HryFine_YUGGWRLD_v20.apk` (built + signed, sha256 `e4bd1961868384d81120a2812c9f7b5b385fb4d6c715d8a4a95c42f9f851bfae`, size 101,511,485 B). Fixes `DigitalCodec.render()` `v6` register clobber (`VerifyError` introduced in v17) and adds passive `YuggCrash` uncaught-exception logger (`Android/data/com.lianhezhuli.hyfit/files/yugg_crash.txt`). apksigner verify OK (v2+v3). NOT device-tested.
+**Next build:** v21 (after Yugg's device test of v20, then Prompt 2: analog preview).
+**Tested on a real phone/watch?** v13 tested by Yugg (Section 4). v14–v20 NOT device-tested.
+**Active task:** Prompt 1 (digital crash) — fixed proven `DigitalCodec.render()` `v6` `VerifyError` from v17 + added passive crash logger in v20; waiting for Yugg's phone test.
+**Next step:** Yugg tests v20 on phone/watch (if still crashing, sends `yugg_crash.txt`). Only after v20 is verified, proceed to Prompt 2 (NewDialActivity analog preview).
 
 > **READ THIS FILE FIRST — it is the single source of truth.** Every agent MUST update it before finishing / before credits run low (Section 0).
 
@@ -276,3 +276,21 @@ Each release: tag `vN`, title `HryFine YUGGWRLD vN`, asset `HryFine_YUGGWRLD_vN.
 **Files changed:** `src/v14/com/yugg/backup/YuggV12.java`, `dec/smali_classes7/com/yugg/backup/YuggV12$1.smali`.
 
 **Published:** GitHub Release `v19` (id 505343603) with APK asset (size 101,232,957, digest sha256:53ae53fe...). No Drive upload per user override.
+
+## v20 — Digital crash fix (`DigitalCodec.render` `v6` VerifyError) + passive `YuggCrash` logger (built + signed 31 Dec 2026)
+
+**Build:** `HryFine_YUGGWRLD_v20.apk`, 101,511,485 bytes, sha256 `e4bd1961868384d81120a2812c9f7b5b385fb4d6c715d8a4a95c42f9f851bfae`. Signed with `context/yuggwrldkeystore.p12` (same key, cert SHA-256 `d04645964dff26ac2abce3e8a81a1619cce26d82622e1a68a8f0f2c346c67959`). apksigner verify OK (v2+v3), zipalign OK, unzip OK. Repacked from v19 with **only `classes7.dex` replaced** (153,960 → 156,332 B). NOT device-tested.
+
+**Root cause confirmed (code):**
+- `DigitalCodec.render(Dial, int[], int, int, int, int, int, int)` (introduced in **v17**, unchanged in **v18** and **v19**) kept `List<DigitalCodec$Group>` in `v6` (line 1184), then overwrote `v6` with integer digit count `4` or `2` (`const/4 v6, 0x4` / `const/4 v6, 0x2`) and looped back to `:goto_11`, where lines 1264/1364/1492 execute `invoke-interface {v6}, Ljava/util/List;->iterator()`. ART's verifier rejects `DigitalCodec.render()` with `java.lang.VerifyError` (merging `List` and `int` in `v6`).
+- Also confirmed: `v17` and `v18` shipped with the **exact same** `classes7.dex` (`11426ba2...`); `v18` did NOT actually contain the `public` modifier fix on `YuggHome`. `v19` was the first build that actually made `YuggHome` and its 3 hook methods `public`.
+- `WatchFaceTimeEditActivity.smali`, its manifest entry, `resources.arsc`, and its two hooks (`YuggBackup.swatches`, `YuggBackup.pickColor`) are byte-for-byte identical across `HryFine.zip` (v11) through v19 (`YuggBackup.smali` unchanged v13–v19). No static crash cause found in `WatchFaceTimeEditActivity`.
+
+**Changes:**
+- `dec/smali_classes7/com/yugg/backup/DigitalCodec.smali` (and `classes7.dex` built from v19): `.locals 11` → `.locals 12` (`.registers 19` → `.registers 20`), moved digit count to `v11` (no longer clobbers `v6`), updated `p4`/`p5` moves to `move/from16`. Verified with CFG register-type scan across all 163 classes in `classes7.dex`: 0 issues.
+- `src/v20/com/yugg/backup/YuggCrash.java`, `dec/smali_classes7/com/yugg/backup/YuggCrash*.smali`, `dec/smali_classes7/com/yugg/backup/YuggInit.smali`: passive uncaught-exception handler installed in `YuggInit.onCreate()` before `YuggBackup.init()`; writes full stack trace + timestamp + device + `YuggBackup.current` activity name to `Android/data/com.lianhezhuli.hyfit/files/yugg_crash.txt` (fallback: internal `files/yugg_crash.txt`), then chains to previous handler.
+
+**Untouched:** DIY (`WatchFaceEditActivity`), `WatchFaceTimeEditActivity`, `NewDialActivity`, Dial Mall, `classes.dex`–`classes6.dex`, manifest, resources, assets.
+
+**Pending:** Yugg phone/watch test of v20 (checklist in `release/notes-v20.md`). If it still crashes, collect `Android/data/com.lianhezhuli.hyfit/files/yugg_crash.txt` and note the exact button tapped before moving to Prompt 2 (analog preview on `NewDialActivity`).
+
