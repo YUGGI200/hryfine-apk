@@ -4,7 +4,7 @@
 **Current build:** v16 — `HryFine_YUGGWRLD_v16.apk` (built + signed, sha256 `3878583eb0828f95763295c52e021b0219fba6116c70106719337646d5563235`; P1 done: 20 cleaned dials integrated, digital dial count 79 -> 99). Built from v15 base by adding `assets/yugg/digital/*.dial` (8D9E, 8DA2, 9231, 9232, 929C, 929D, 929F, 92BC, 92BD, 92BE, 92DB, 92E9, 92EE, 92EF, 92F0, 92F1, 9309, 9432, 943C, 9448). apksigner verify OK (v2+v3), zipalign OK. NOT device-tested.
 **Next build:** v17 (P2 onward).
 **Tested on a real phone/watch?** v13 tested by Yugg (Section 4). v14/v15/v16 NOT device-tested.
-**Active task:** Publish v16 (GitHub Release tag v16 + Drive LOVABLE/HryFine/v16) and give Yugg a test checklist.
+**Active task:** P2 dial-bug analysis done (kind inventory); v16 ready for device test. Next: implement month/year rendering + 92EA black-glyph fix, needs DigitalCodec changes + device test.
 **Next step:** P2 (dial bugs: 9437 minutes, 92EA date, month/year elements, unsupported dials), then P3-P7.
 
 > **READ THIS FILE FIRST — it is the single source of truth.** Every agent MUST update it before finishing / before credits run low (Section 0).
@@ -215,4 +215,25 @@ Each release: tag `vN`, title `HryFine YUGGWRLD vN`, asset `HryFine_YUGGWRLD_vN.
 - **31 Dec 2026 — v14 built + signed; Release `v14` created** with notes; sources in `src/v14/`. APK asset pending.
 - **31 Dec 2026 — v14 second build:** restored four lost v13 hooks (`analogSent`, `analogSentSaved`, `sentStyle` ×2), rebuilt `classes7.dex` (151,652 B), re-signed APK (sha256 `4333430b…`); updated notes, build doc and release v14 body.
 - **31 Dec 2026 — v14 final build:** Analog Select picture now uses the digital picker + crop screen (`classes5.dex` hooks via `src/v14/patch5.py`, `YuggHome.pickAnalog`/`captureAnalogPick`); rebuilt `classes5.dex` + `classes7.dex`, re-signed APK (sha256 `61d34ebe…`, 100,932,401 B); uploaded to Drive `LOVABLE/HryFine/v14/` and attached to Release `v14` (asset id 974821060); notes, build doc and HANDOFF updated.
-- **31 Dec 2026 — v16 (P1):** 20 cleaned dials integrated into `assets/yugg/digital/` (dial count 79 -> 99). Built from v15 base by adding dial files. APK `HryFine_YUGGWRLD_v16.apk`, 101,232,909 B, sha256 `3878583eb0828f95763295c52e021b0219fba6116c70106719337646d5563235`. Published to GitHub Release tag v16 (asset id 975062072) and Drive `LOVABLE/HryFine/v16/` (id 1oWtMWYVAvQF6sRhAT8IKMd0Nm-6c6WIY). NOT device-tested.
+
+---
+
+## 15. P2 ANALYSIS (31 Dec 2026)
+
+**v16 verified intact:** decompiled with apktool 2.9.3; `YuggHome.fixEls` present (9437 minutes fix). 99 digital dials in `assets/yugg/digital/`.
+
+**Dial element kinds (sequential 80-byte records, 0x80..hdr, marker 0x80xx):** only kinds 1 (hour),2 (minute),4 (colon),8 (date),9 (weekday) are rendered by `DigitalCodec` (smali checks `kind in {1,2,4,8,9}`). Other kinds present in dials but currently skipped: 3 (4 records), 5 (15), 6 (6), 7 (19), 11 (20), 14 (16), 15 (25), 16 (2), 17 (24), 21 (3), 23 (19), 25 (19), 26 (9). These are the "month/year/timely" elements (P2/P4). Mapping kind→meaning still unknown; needs DigitalCodec/render changes and device test.
+
+**92EA (week+date dial):** records = hour(1), colon(4), minute(2), kind17, kind14, kind15, weekday(9), kind11, kind23, date(8), kind25. "Black-glyph key" likely one of the date/secondary elements; needs render support.
+
+**Conclusion:** Full P2 (month/year rendering, 92EA black glyph) requires (a) identify which kinds are month/year (image/size hints or original app), (b) extend DigitalCodec + render path, (c) rebuild classes7.dex, (d) device test. Not done this session. v16 published and ready for Yugg's device test.
+
+### v16 test checklist (give to Yugg)
+- Install v16 over v15 (same key, login/pairing kept).
+- Open Digital tab: dial count should be 99 (was 79).
+- New dials (8D9E, 8DA2, 9231, 9232, 929C, 929D, 929F, 92BC, 92BD, 92BE, 92DB, 92E9, 92EE, 92EF, 92F0, 92F1, 9309, 9432, 943C, 9448) appear and render time correctly.
+- 9437 minutes: minutes box height matches hour box (no clipped minutes).
+- 92EA date: check for black/blank glyphs.
+- Live face refresh and face family rule (v14) still work.
+- Analog picker still works.
+- Report any dial that shows blank time or wrong elements.
