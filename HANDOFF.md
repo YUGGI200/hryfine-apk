@@ -294,3 +294,7 @@ Each release: tag `vN`, title `HryFine YUGGWRLD vN`, asset `HryFine_YUGGWRLD_vN.
 
 **Pending:** Yugg phone/watch test of v20 (checklist in `release/notes-v20.md`). If it still crashes, collect `Android/data/com.lianhezhuli.hyfit/files/yugg_crash.txt` and note the exact button tapped before moving to Prompt 2 (analog preview on `NewDialActivity`).
 
+**Published:**
+- Drive (`isthisthatguyyugg@gmail.com`): `HryFine/v20/HryFine_YUGGWRLD_v20.apk` (id `1c1h0XCvjcy38U0y2fTzRY3y__hcoWUoW`, https://drive.google.com/file/d/1c1h0XCvjcy38U0y2fTzRY3y__hcoWUoW/view)
+- GitHub Release `v20` created: https://github.com/YUGGI200/hryfine-apk/releases/tag/v20 (APK asset upload hit `HTTP 401: Bad credentials` on `uploads.github.com`; pending GitHub plugin reconnect to attach the binary).
+
