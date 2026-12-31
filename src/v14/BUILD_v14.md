@@ -33,3 +33,10 @@ How v14 was built from the v13 release APK.
 ## Face rule
 - DIY and Digital tab = ONE digital space (last sent wins; Home Digital preview follows it).
 - Analog = separate space (own picture, own settings; never erased by digital sends; its view turns off when a digital face is sent or the watch reports another code).
+
+## Third build (final, 31 Dec 2026) — analog uses the digital picker
+- Disassembled v13 `classes5.dex` (DexTool dis) to a smali tree; ran `src/v14/patch5.py` (3 prepends in `WatchFaceEditActivity.smali`: `setFilePath`, `lambda$new$0(Uri)`, `onActivityResult`); reassembled with `DexTool asm` (api 24) -> `classes5.dex` (9,566,092 bytes). Unpatched round-trip gives the same size as v13 `classes5.dex`.
+- Rebuilt `YuggHome.java` (picker capture methods + analog button calls `pickAnalog()`, `pickDigital()` clears the analog flag) -> `classes7.dex` (153,396 bytes). `YuggV12.java` unchanged from build 2.
+- Repacked the v13 APK zip with the new `classes5.dex` and `classes7.dex`; `zipalign -p -f 4`; `apksigner sign` (same key).
+- Result: `HryFine_YUGGWRLD_v14.apk`, 100,932,401 bytes, sha256 `61d34ebe5cfd93089a592765f8ef89138764e829bfedd733be4b82f1e76c878a`. apksigner verify OK (v2+v3), cert = v13 cert, zipalign OK, unzip OK. Not device-tested.
+- Published: Drive `LOVABLE/HryFine/v14/HryFine_YUGGWRLD_v14.apk` (id `1TkpM6aVWnuhkL6fnK7W2ADMO-CKrlF-C`, md5 `ab6b2631b131c97db3143cd9372a0c78`), GitHub Release `v14` asset (id `974821060`, size 100,932,401, digest `sha256:61d34ebe...`).
