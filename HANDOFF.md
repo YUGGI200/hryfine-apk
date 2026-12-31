@@ -1,11 +1,11 @@
 # HryFine APK — Universal Handoff (all AI agents)
 
 **Last updated:** 31 Dec 2026
-**Current build:** v20 — `HryFine_YUGGWRLD_v20.apk` (built + signed, sha256 `e4bd1961868384d81120a2812c9f7b5b385fb4d6c715d8a4a95c42f9f851bfae`, size 101,511,485 B). Fixes `DigitalCodec.render()` `v6` register clobber (`VerifyError` introduced in v17) and adds passive `YuggCrash` uncaught-exception logger (`Android/data/com.lianhezhuli.hyfit/files/yugg_crash.txt`). apksigner verify OK (v2+v3). NOT device-tested.
-**Next build:** v21 (after Yugg's device test of v20, then Prompt 2: analog preview).
-**Tested on a real phone/watch?** v13 tested by Yugg (Section 4). v14–v20 NOT device-tested.
-**Active task:** Prompt 1 (digital crash) — fixed proven `DigitalCodec.render()` `v6` `VerifyError` from v17 + added passive crash logger in v20; waiting for Yugg's phone test.
-**Next step:** Yugg tests v20 on phone/watch (if still crashing, sends `yugg_crash.txt`). Only after v20 is verified, proceed to Prompt 2 (NewDialActivity analog preview).
+**Current build:** v21 — `HryFine_YUGGWRLD_v21.apk` (built + signed, sha256 `730812376e3a073f635fd1176b5506f8705a5f18ebaeea22f693cc46b03c921a`, size 101,511,485 B). Keeps all v20 fixes (`DigitalCodec.render` `v6` `VerifyError` + `YuggCrash` logger) and fixes `NewDialActivity` custom analog preview (`YuggPreview` policy + `initShow()` prepend + `onFaceChanged()` loop/overwrite fix). 18/18 JVM policy tests pass. apksigner verify OK (v2+v3). NOT device-tested.
+**Next build:** v22 (after Yugg's morning device test of v21).
+**Tested on a real phone/watch?** v13 tested by Yugg (Section 4). v14–v21 NOT device-tested.
+**Active task:** Prompt 1 (v20) + Prompt 2 (v21) both built; waiting for Yugg's morning phone/watch test.
+**Next step:** Yugg tests v21 on phone/watch (checklist in `release/notes-v21.md`; if any crash, check `Android/data/com.lianhezhuli.hyfit/files/yugg_crash.txt`).
 
 > **READ THIS FILE FIRST — it is the single source of truth.** Every agent MUST update it before finishing / before credits run low (Section 0).
 
@@ -297,4 +297,24 @@ Each release: tag `vN`, title `HryFine YUGGWRLD vN`, asset `HryFine_YUGGWRLD_vN.
 **Published:**
 - Drive (`isthisthatguyyugg@gmail.com`): `HryFine/v20/HryFine_YUGGWRLD_v20.apk` (id `1c1h0XCvjcy38U0y2fTzRY3y__hcoWUoW`, https://drive.google.com/file/d/1c1h0XCvjcy38U0y2fTzRY3y__hcoWUoW/view)
 - GitHub Release `v20` created: https://github.com/YUGGI200/hryfine-apk/releases/tag/v20 (APK asset upload hit `HTTP 401: Bad credentials` on `uploads.github.com`; pending GitHub plugin reconnect to attach the binary).
+
+## v21 — `NewDialActivity` custom analog preview fix (built + signed 31 Dec 2026)
+
+**Build:** `HryFine_YUGGWRLD_v21.apk`, 101,511,485 bytes, sha256 `730812376e3a073f635fd1176b5506f8705a5f18ebaeea22f693cc46b03c921a`. Signed with `context/yuggwrldkeystore.p12` (same key, cert SHA-256 `d04645964dff26ac2abce3e8a81a1619cce26d82622e1a68a8f0f2c346c67959`). apksigner verify OK (v2+v3), zipalign OK, unzip OK. Repacked from v20 with **only `classes5.dex` (9,566,176 B) and `classes7.dex` (157,352 B) replaced**. Keeps all v20 fixes (`DigitalCodec.render()` `v6` `VerifyError` + `YuggCrash`). NOT device-tested.
+
+**Root causes confirmed (code):**
+1. **`YuggV12.analogOnWatch()` prematurely wiped `act=false`:** `sent()` called `invalidate()` before the watch answered the BLE face query. Because `cur` still equaled `pre`, line 115 called `YuggAnalog.deactivate()` immediately after sending.
+2. **`YuggV12.onFaceChanged()` (v19) looped `faceQuery(true)` and overwrote custom preview:** every `watch_face_update` triggered a forced BLE query and reflectively invoked `NewDialActivity.initShow()`, whose async `getDetail()` / Glide load replaced the custom analog preview with the Dial Mall template (e.g. Nomos).
+3. **`NewDialActivity.initShow()` never checked custom analog state** (never read `yugg_active_wall.png` or `YuggAnalog`).
+4. **Custom slot IDs verified in bytecode:** analog `YuggAnalog.OWN_ID = 0x9FA1` (LE bytes `A1 9F` / `"a19f"`); digital `YuggStyles.STYLE_ID = 0x9FA2` (LE bytes `A2 9F` / `"a29f"`).
+
+**Changes:**
+- `src/v21/com/yugg/backup/YuggPreview.java`, `dec/smali_classes7/com/yugg/backup/YuggPreview.smali`: pure-Java `decideAnalog()`, `isDial()`, `normalizeCode()`, `isDigitalCustomSlot()` + `public static applyNewDialAnalog(Activity)`. Stale `pre == cur` within `ACCEPT_MS` now waits (`FALSE_NOOP`) instead of deactivating; `0x9FA2` immediately deactivates analog; locked `acode` survives app restart.
+- `src/v21/patch5_newdial.py` (`NewDialActivity.initShow()` in `classes5.dex`): 4-line prepend calling `YuggPreview.applyNewDialAnalog(this)`; skips `getDetail()` only when custom analog bitmap actually rendered.
+- `src/v14/com/yugg/backup/YuggV12.java`, `dec/smali_classes7/com/yugg/backup/YuggV12.smali`, `YuggV12$1.smali`: delegate `currentCode()`, `isDial()`, `analogOnWatch()` to `YuggPreview`; remove recursive `faceQuery(true)` in `onFaceChanged()`; skip `initShow()` reflection when analog is active.
+- `src/v21/TestPreviewPolicy.java`: JVM unit test suite — **18/18 passed**.
+- CFG register-type verifier over all 164 classes in `classes7_v21.dex`: **0 issues**. `WatchFaceEditActivity` and `WatchFaceTimeEditActivity` verified identical to v20.
+
+**Pending:** Yugg morning phone/watch test of v21 (checklist in `release/notes-v21.md`).
+
 

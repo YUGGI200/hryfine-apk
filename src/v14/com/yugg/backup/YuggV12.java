@@ -57,8 +57,7 @@ final class YuggV12 {
         try {
             String json = appPrefs().getString(FACE_KEY, "");
             if (json == null || json.length() == 0) return null;
-            String c = new JSONObject(json).optString("currentCode", "");
-            return c.length() == 0 ? null : c.toLowerCase();
+            return YuggPreview.normalizeCode(new JSONObject(json).optString("currentCode", ""));
         } catch (Throwable t) {
             return null;
         }
@@ -70,49 +69,39 @@ final class YuggV12 {
     }
 
     static boolean isDial(String code, String dial) {
-        if (code == null || dial == null || dial.length() != 4) return false;
-        return code.equals(dial) || code.equals(dial.substring(2) + dial.substring(0, 2));
+        return YuggPreview.isDial(code, dial);
     }
 
     /**
      * Analog is active only while the watch reports the accepted analog code.
-     * No code (null) never proves analog. Nothing is accepted by time alone:
-     * a new code is accepted only right after an analog push (within ACCEPT_MS).
+     * Uses YuggPreview.decideAnalog so a stale pre-push code within ACCEPT_MS waits
+     * instead of prematurely calling deactivate().
      */
     static boolean analogOnWatch() {
         try {
             SharedPreferences sp = YuggAnalog.sp();
-            if (!sp.getBoolean("act", false)) return false;
+            boolean act = sp.getBoolean("act", false);
+            if (!act) return false;
             String cur = currentCode();
             String locked = sp.getString("acode", null);
             String dial = sp.getString("adial", null);
             String pre = sp.getString("apre", null);
             long at = sp.getLong("atime", 0L);
             long age = at > 0 ? System.currentTimeMillis() - at : Long.MAX_VALUE;
-            if (locked != null) {
-                if (cur != null && locked.equals(cur)) return true;
-                if (cur != null) YuggAnalog.deactivate();
-                return false;
-            }
-            if (cur == null) {
-                if (age > ACCEPT_MS) YuggAnalog.deactivate();
-                return false;
-            }
-            if (isDial(cur, dial)) {
+            int d = YuggPreview.decideAnalog(act, cur, locked, dial, pre, age, ACCEPT_MS);
+            if (d == YuggPreview.DECISION_TRUE_KEEP) return true;
+            if (d == YuggPreview.DECISION_TRUE_LOCK) {
                 sp.edit().putString("acode", cur).apply();
                 return true;
             }
-            if (pre == null) {
-                /* pre-push code unknown: keep this report as the baseline, wait for a change */
+            if (d == YuggPreview.DECISION_FALSE_SAVE_PRE) {
                 sp.edit().putString("apre", cur).putLong("atime", System.currentTimeMillis()).apply();
                 return false;
             }
-            if (!pre.equals(cur) && age <= ACCEPT_MS) {
-                /* the watch reported a new code right after our analog push */
-                sp.edit().putString("acode", cur).apply();
-                return true;
+            if (d == YuggPreview.DECISION_FALSE_DEACTIVATE) {
+                YuggAnalog.deactivate();
+                return false;
             }
-            YuggAnalog.deactivate();
             return false;
         } catch (Throwable t) {
             return false;
@@ -124,21 +113,24 @@ final class YuggV12 {
         YuggBackup.ui.post(new Runnable() {
             @Override
             public void run() {
-                analogOnWatch();
+                boolean isAnalog = analogOnWatch();
                 invalidate();
-                /* NewDialActivity keeps its own preview image (not the Holder override);
-                   re-run its initShow() so a watch-face change shows live. */
-                try {
-                    java.lang.ref.WeakReference<?> ref = (java.lang.ref.WeakReference<?>) com.yugg.backup.YuggBackup.class.getField("current").get(null);
-                    if (ref != null) {
-                        Object a = ref.get();
-                        if (a != null && a.getClass().getName().endsWith(".NewDialActivity")) {
-                            java.lang.reflect.Method m = a.getClass().getDeclaredMethod("initShow");
-                            m.setAccessible(true);
-                            m.invoke(a);
+                /* Only run NewDialActivity.initShow() when analog is NOT active;
+                   otherwise initShow()'s async getDetail() overwrites the custom analog preview
+                   with the Dial Mall template. */
+                if (!isAnalog) {
+                    try {
+                        java.lang.ref.WeakReference<?> ref = (java.lang.ref.WeakReference<?>) com.yugg.backup.YuggBackup.class.getField("current").get(null);
+                        if (ref != null) {
+                            Object a = ref.get();
+                            if (a != null && a.getClass().getName().endsWith(".NewDialActivity")) {
+                                java.lang.reflect.Method m = a.getClass().getDeclaredMethod("initShow");
+                                m.setAccessible(true);
+                                m.invoke(a);
+                            }
                         }
+                    } catch (Throwable t) {
                     }
-                } catch (Throwable t) {
                 }
             }
         });
