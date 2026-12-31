@@ -1,8 +1,8 @@
 # HryFine APK — Universal Handoff (all AI agents)
 
 **Last updated:** 31 Dec 2026
-**Current build:** v17 — `HryFine_YUGGWRLD_v17.apk` (built + signed, sha256 `445d3e5e8ca57033c92dbe9178ba2d7aeff44baf28beff1708daa283a5a90cc4`, size 101,232,957 B; P2 code done: 9437 minutes fix, 92EA re-cleaned, month kind 17 + year kind 25 wired, 8-param render). Built from v16 base by patching classes7.dex + 92EA.dial. apksigner verify OK (v2+v3). NOT device-tested.
-**Next build:** v18 (after Yugg's device test of v17).
+**Current build:** v19 — `HryFine_YUGGWRLD_v19.apk` (built + signed, sha256 `53ae53fe3ccb07f4f0e9f5a3b891587e1bde21e8766154d9d2cba6c7da702cfb`, size 101,232,957 B). Patched classes7.dex into v18 (YuggV12 onFaceChanged now refreshes NewDialActivity preview live via reflection). apksigner verify OK (v2+v3). NOT device-tested.
+**Next build:** v20 (after Yugg's device test of v19).
 **Tested on a real phone/watch?** v13 tested by Yugg (Section 4). v14/v15/v16 NOT device-tested.
 **Active task:** P2 dial-bug analysis done (kind inventory); v16 ready for device test. Next: implement month/year rendering + 92EA black-glyph fix, needs DigitalCodec changes + device test.
 **Next step:** P2 device-test (Yugg, at home). Then P3-P6 per reconfigured roadmap below.
@@ -266,3 +266,13 @@ Each release: tag `vN`, title `HryFine YUGGWRLD vN`, asset `HryFine_YUGGWRLD_vN.
 **Build:** `HryFine_YUGGWRLD_v18.apk`, 101,232,957 bytes, sha256 `9d245d849be2825bd56ef95c21fed80be09c618403affe535b017d26e93d4f3f`. Signed with `context/yuggwrldkeystore.p12` (same key). apksigner verify OK (v2+v3). Built by patching classes7.dex in the v17 APK (only YuggHome access modifiers changed).
 
 **Fix:** `com.yugg.backup.YuggHome` was package-private, so `WatchFaceEditActivity` (in `com.lianhezhuli.hyfit...`) could not invoke its static methods (`nativeResult`, `pickerResult`, `captureAnalogPick`), causing `java.lang.IllegalAccessError` on `onActivityResult`. Made the class `public final` and the three methods `public static` in both `src/v14/com/yugg/backup/YuggHome.java` and `dec/smali_classes7/.../YuggHome.smali`. All v17 changes retained.
+
+## v19 — Live refresh fix for NewDialActivity ("dial dot") (built + signed 31 Dec 2026)
+
+**Build:** `HryFine_YUGGWRLD_v19.apk`, 101,232,957 bytes, sha256 `53ae53fe3ccb07f4f0e9f5a3b891587e1bde21e8766154d9d2cba6c7da702cfb`. Signed with `context/yuggwrldkeystore.p12` (same key). apksigner verify OK (v2+v3). Built by patching classes7.dex into the v18 APK (only YuggV12 onFaceChanged changed).
+
+**Fix:** The "dial dot" activity (NewDialActivity: My Dial / Dial Mall / DIY buttons, single watch preview) did not refresh live; it updated only on exit/re-enter. NewDialActivity keeps its own preview image (loaded by its private `initShow()` from `WatchFaceBean`), not the analog Holder override, so face changes never reached it. `YuggV12.onFaceChanged()` now reflectively invokes `initShow()` on the current activity when it is a `NewDialActivity` (tracked via `YuggBackup.current`). All v18 changes retained.
+
+**Files changed:** `src/v14/com/yugg/backup/YuggV12.java`, `dec/smali_classes7/com/yugg/backup/YuggV12$1.smali`.
+
+**Published:** GitHub Release `v19` (id 505343603) with APK asset (size 101,232,957, digest sha256:53ae53fe...). No Drive upload per user override.

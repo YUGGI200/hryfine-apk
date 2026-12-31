@@ -126,6 +126,20 @@ final class YuggV12 {
             public void run() {
                 analogOnWatch();
                 invalidate();
+                /* NewDialActivity keeps its own preview image (not the Holder override);
+                   re-run its initShow() so a watch-face change shows live. */
+                try {
+                    java.lang.ref.WeakReference<?> ref = (java.lang.ref.WeakReference<?>) com.yugg.backup.YuggBackup.class.getField("current").get(null);
+                    if (ref != null) {
+                        Object a = ref.get();
+                        if (a != null && a.getClass().getName().endsWith(".NewDialActivity")) {
+                            java.lang.reflect.Method m = a.getClass().getDeclaredMethod("initShow");
+                            m.setAccessible(true);
+                            m.invoke(a);
+                        }
+                    }
+                } catch (Throwable t) {
+                }
             }
         });
     }
