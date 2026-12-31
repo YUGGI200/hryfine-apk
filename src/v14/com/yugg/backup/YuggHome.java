@@ -6,7 +6,10 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -32,6 +35,9 @@ final class YuggHome {
     static char side = 'd';
     static int[] analogPic;
     static boolean analogPicChosen;
+    static boolean analogPicking;
+    static int analogPaperBefore;
+    static int analogBgBefore;
     static boolean analogDirty = true;
     static boolean digitalEdited;
     static boolean wantPaper;
@@ -180,6 +186,75 @@ final class YuggHome {
         analogDirty = true;
         YuggAnalog.loadCfg();
         YuggAnalog.useWallpaper = true;
+    }
+
+    /* ---------- analog Select picture: same picker and crop screen as digital ---------- */
+
+    static void startAnalogPick(Activity a) {
+        analogPicking = true;
+        analogPaperBefore = 0;
+        analogBgBefore = 0;
+        try {
+            java.lang.reflect.Field f = field(a.getClass(), "paperCode");
+            if (f != null) analogPaperBefore = f.getInt(a);
+        } catch (Throwable t) {
+        }
+        try {
+            Object bean = YuggBackup.getF(a, "customizeBean");
+            if (bean != null) analogBgBefore = ((Integer) bean.getClass().getMethod("getBgUpdate").invoke(bean)).intValue();
+        } catch (Throwable t) {
+        }
+    }
+
+    /** The native photo picker closed without a picture. */
+    static void pickerResult(Uri uri) {
+        if (uri == null) analogPicking = false;
+    }
+
+    /** The native picker or crop screen closed; a cancel ends the analog pick. */
+    static void nativeResult(int req, int res) {
+        if (res != -1) analogPicking = false;
+    }
+
+    /** The native picker and crop screen gave a picture: take it for Analog and keep Digital unchanged. */
+    static boolean captureAnalogPick(Activity a, String path) {
+        if (!analogPicking) return false;
+        analogPicking = false;
+        try {
+            java.lang.reflect.Field f = field(a.getClass(), "paperCode");
+            if (f != null) f.setInt(a, analogPaperBefore);
+            Object bean = YuggBackup.getF(a, "customizeBean");
+            if (bean != null) bean.getClass().getMethod("setBgUpdate", int.class).invoke(bean, analogBgBefore);
+        } catch (Throwable t) {
+        }
+        try {
+            Bitmap b = path == null ? null : BitmapFactory.decodeFile(path);
+            if (b != null) {
+                int w = b.getWidth(), h = b.getHeight();
+                int cw = Math.min(w, h * 4 / 5), ch = Math.min(h, w * 5 / 4);
+                Bitmap out = Bitmap.createBitmap(128, 160, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(out);
+                c.drawColor(0xff000000);
+                c.drawBitmap(b, new Rect((w - cw) / 2, (h - ch) / 2, (w + cw) / 2, (h + ch) / 2), new Rect(0, 0, 128, 160), new Paint(Paint.FILTER_BITMAP_FLAG));
+                analogPicked(pixels(out));
+                onWatchCheck();
+            }
+        } catch (Throwable t) {
+        }
+        return true;
+    }
+
+    static java.lang.reflect.Field field(Class<?> c, String name) {
+        while (c != null) {
+            try {
+                java.lang.reflect.Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (Throwable t) {
+                c = c.getSuperclass();
+            }
+        }
+        return null;
     }
 
     static void sentStyle() {
@@ -375,7 +450,7 @@ final class YuggHome {
             add(right, button("Select picture", true, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    a.startActivity(new Intent(a, YuggPickActivity.class));
+                    pickAnalog();
                 }
             }), 8);
             add(right, button("Restore default", false, new View.OnClickListener() {
@@ -547,8 +622,31 @@ final class YuggHome {
             if (v != null) v.performClick();
         }
 
+        /** Same photo picker and crop screen as the digital face; the result goes only to the analog picture. */
+        void pickAnalog() {
+            try {
+                startAnalogPick(a);
+                Method m = a.getClass().getDeclaredMethod(
+                        "lambda$onClick$6$com-lianhezhuli-hyfit-function-dial-activity-WatchFaceEditActivity",
+                        DialogInterface.class, int.class);
+                m.setAccessible(true);
+                Object none = Proxy.newProxyInstance(DialogInterface.class.getClassLoader(), new Class[]{DialogInterface.class},
+                        new java.lang.reflect.InvocationHandler() {
+                            @Override
+                            public Object invoke(Object p, Method mm, Object[] args) {
+                                return null;
+                            }
+                        });
+                m.invoke(a, none, 0);
+            } catch (Throwable t) {
+                analogPicking = false;
+                YuggBackup.error(a, "Could not open your pictures: " + t);
+            }
+        }
+
         /** Straight to the system picker, then the app's own crop screen. */
         void pickDigital() {
+            analogPicking = false;
             digitalEdited = true;
             try {
                 Method m = a.getClass().getDeclaredMethod(
