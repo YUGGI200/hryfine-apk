@@ -5,7 +5,7 @@
 **Next build:** v17 (P2 onward).
 **Tested on a real phone/watch?** v13 tested by Yugg (Section 4). v14/v15/v16 NOT device-tested.
 **Active task:** P2 dial-bug analysis done (kind inventory); v16 ready for device test. Next: implement month/year rendering + 92EA black-glyph fix, needs DigitalCodec changes + device test.
-**Next step:** P2 (dial bugs: 9437 minutes, 92EA date, month/year elements, unsupported dials), then P3-P7.
+**Next step:** P2 device-test (Yugg, at home). Then P3-P6 per reconfigured roadmap below.
 
 > **READ THIS FILE FIRST — it is the single source of truth.** Every agent MUST update it before finishing / before credits run low (Section 0).
 
@@ -161,17 +161,15 @@ User confirmed on the watch: ads gone; colour wheel; draggable Export/Import/Pus
 
 **P1 — Integrate the 20 cleaned dials** (`v13-dials/cleaned/`: 8D9E, 8DA2, 9231, 9232, 929C, 929D, 929F, 92BC, 92BD, 92BE, 92DB, 92E9, 92EE, 92EF, 92F0, 92F1, 9309, 9432, 943C, 9448) into `assets/yugg/digital/`. Only after v14 is attached and tested.
 
-**P2 — Dial bugs:** B6 9437 minutes (verify `fixEls`), 92EA date/black-glyph key; B7 month/year elements, remaining unsupported dials.
+**P2 — Dial bugs:** B6 9437 minutes (verify `fixEls`), 92EA date/black-glyph key; B7 month/year elements, remaining unsupported dials. (Code done in v17: 9437 fix, 92EA re-cleaned, month kind 17 + year kind 25 wired. Device test pending.)
 
-**P3 — Digital tab merge:** Digital tab = Styles merged; first style "Default" (stock digital over picture; "Move elements" → "Time location" opening existing activity without bottom bar, with X, tick, preview, palette icon + "Content above time"/"Content below time"); last style "Custom" with zoom/resize and delete element (long-press > 4.5 s + confirm); buttons row Move elements, Reset, Save to collection, "Add timely elements".
+**P3 — Add elements (digital + analog):** battery, steps, distance, heart rate, blood pressure, weather, Bluetooth, app icons, progress bars, seconds; style rows, colour, dustbin; battery row has "Upload custom" tile. Needs element layout decode (donor record + image group copy). Live data from app/watch. (was P5)
 
-**P4 — Timely elements pop-up:** day, date, month, year, AM/PM, seconds… style row + colour circle/hex; replaces existing; dustbin with confirm.
+**P4 — Timely elements pop-up:** day, date, month, year, AM/PM, seconds… style row + colour circle/hex; replaces existing; dustbin with confirm. (unchanged)
 
-**P5 — Add elements pop-up (digital + analog):** battery, steps, distance, heart rate, blood pressure, weather, Bluetooth, app icons, progress bars, seconds; style rows, colour, dustbin; battery row has "Upload custom" tile. Needs element layout decode (donor record + image group copy). Live data from app/watch.
+**P5 — Digital tab merge + "Both" mode:** Digital tab = Styles merged; first style "Default" (stock digital over picture; "Move elements" → "Time location" opening existing activity without bottom bar, with X, tick, preview, palette icon + "Content above time"/"Content below time"); last style "Custom" with zoom/resize and delete element (long-press > 4.5 s + confirm); buttons row Move elements, Reset, Save to collection, "Add timely elements". Plus "+" between Home previews opens one big preview with a switch; one face active; build last. (was P3 + P6 merged)
 
-**P6 — "Both" mode:** "+" between Home previews opens one big preview with a switch; one face active; build last.
-
-**P7 — 24h / raise-to-wake:** firmware ignores; keep last or drop.
+**P6 — 24h / raise-to-wake:** firmware ignores; keep last or drop. (was P7)
 
 ---
 
@@ -243,7 +241,7 @@ Each release: tag `vN`, title `HryFine YUGGWRLD vN`, asset `HryFine_YUGGWRLD_vN.
 
 ## v17 — P2 month rendering (built + signed 31 Dec 2026)
 
-**Build:** `HryFine_YUGGWRLD_v17.apk`, size ~97MB, sha256 `7972072f77237674cb63a5282cf5ef4269704985192fd68118b5214c66e0a378`. Signed with `context/yuggwrldkeystore.p12` (same key, cert SHA-256 `d04645964dff26ac2abce3e8a81a1619cce26d82622e1a68a8f0f2c346c67959`), apksigner verify OK (v2+v3). GitHub Release tag `v17` created (id 505011724), no binary asset uploaded (upload needs S3 staging).
+**Build (updated):** `HryFine_YUGGWRLD_v17.apk`, size ~96.5MB (101,232,957 bytes), sha256 `445d3e5e8ca57033c92dbe9178ba2d7aeff44baf28beff1708daa283a5a90cc4`. Signed with `context/yuggwrldkeystore.p12` (same key, cert SHA-256 `d04645964dff26ac2abce3e8a81a1619cce26d82622e1a68a8f0f2c346c67959`), apksigner verify OK (v2+v3). Signed with `context/yuggwrldkeystore.p12` (same key, cert SHA-256 `d04645964dff26ac2abce3e8a81a1619cce26d82622e1a68a8f0f2c346c67959`), apksigner verify OK (v2+v3). GitHub Release tag `v17` created (id 505011724), no binary asset uploaded (upload needs S3 staging).
 
 **P2 changes (code):**
 - `dec/smali_classes7/com/yugg/backup/DigitalCodec.smali`: render signature already 7 params; added kind 17 (0x11) to the initial filter, to the formatting branch (formats `p6` = month as `%02d`), and to the date-role list (so its digit group is recorded in Roles.date).
@@ -258,4 +256,4 @@ Each release: tag `vN`, title `HryFine YUGGWRLD vN`, asset `HryFine_YUGGWRLD_vN.
 - Kinds 3,5,6,7,11,16,21,23,26: unrendered/undocumented; need device feedback to confirm meaning.
 - Kind→meaning mapping cannot be confirmed from static analysis.
 
-**Next:** Yugg device-tests v17 (9437 minutes, 92EA black glyph, month rendering). On feedback: implement year + kinds 14/15, refine cleaning, then P3–P7.
+**Next:** Yugg device-tests v17 (9437 minutes, 92EA black glyph, month + year rendering). On feedback: refine kind mapping, then P3–P6.
