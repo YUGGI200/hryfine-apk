@@ -238,3 +238,24 @@ Each release: tag `vN`, title `HryFine YUGGWRLD vN`, asset `HryFine_YUGGWRLD_vN.
 - Analog picker still works.
 - Report any dial that shows blank time or wrong elements.
 
+
+---
+
+## v17 — P2 month rendering (built + signed 31 Dec 2026)
+
+**Build:** `HryFine_YUGGWRLD_v17.apk`, size ~97MB, sha256 `7972072f77237674cb63a5282cf5ef4269704985192fd68118b5214c66e0a378`. Signed with `context/yuggwrldkeystore.p12` (same key, cert SHA-256 `d04645964dff26ac2abce3e8a81a1619cce26d82622e1a68a8f0f2c346c67959`), apksigner verify OK (v2+v3). GitHub Release tag `v17` created (id 505011724), no binary asset uploaded (upload needs S3 staging).
+
+**P2 changes (code):**
+- `dec/smali_classes7/com/yugg/backup/DigitalCodec.smali`: render signature already 7 params; added kind 17 (0x11) to the initial filter, to the formatting branch (formats `p6` = month as `%02d`), and to the date-role list (so its digit group is recorded in Roles.date).
+- `dec/smali_classes7/com/yugg/backup/YuggStyles.smali`: renderCont and rolesFor pass month (Calendar.MONTH+1) as p6; .locals bumped 6→8; range invoke for Integer.valueOf.
+- `YuggHome.fixEls` (9437 minutes fix) verified present in decompiled code: raises minute height to hour height when widths match and minute height < hour height (within threshold).
+
+**P2 verified (static):** 9437 fix present; kind 17 → month (2-digit) rendering path wired. Kind 8 (date) already renders day.
+
+**P2 deferred (needs device test / more plumbing):**
+- Year rendering (kind 25): 4-digit, needs a year value passed into render (8th param) — not yet wired. Currently kind 25 is unrendered (left as background → black block on 92EA).
+- Kinds 14, 15: single-image elements (not digit groups); black blocks on 92EA until cleaned/rendered. Root cause of 92EA black glyph = uncleaned element images (kinds 14,15,23,25,11 not in clean.py ROLE for 92EA).
+- Kinds 3,5,6,7,11,16,21,23,26: unrendered/undocumented; need device feedback to confirm meaning.
+- Kind→meaning mapping cannot be confirmed from static analysis.
+
+**Next:** Yugg device-tests v17 (9437 minutes, 92EA black glyph, month rendering). On feedback: implement year + kinds 14/15, refine cleaning, then P3–P7.
