@@ -26,7 +26,7 @@ import java.util.Calendar;
 import java.util.List;
 
 /** V13: Home screen (digital | analog) with a Home / Digital / Analog bar on the DIY page. */
-final class YuggHome {
+public final class YuggHome {
     static final int BG = 0xff111113;
     static final int SUB = 0xffb5b5ba;
     static final int ACCENT = 0xffe5343a;
@@ -207,17 +207,17 @@ final class YuggHome {
     }
 
     /** The native photo picker closed without a picture. */
-    static void pickerResult(Uri uri) {
+    public static void pickerResult(Uri uri) {
         if (uri == null) analogPicking = false;
     }
 
     /** The native picker or crop screen closed; a cancel ends the analog pick. */
-    static void nativeResult(int req, int res) {
+    public static void nativeResult(int req, int res) {
         if (res != -1) analogPicking = false;
     }
 
     /** The native picker and crop screen gave a picture: take it for Analog and keep Digital unchanged. */
-    static boolean captureAnalogPick(Activity a, String path) {
+    public static boolean captureAnalogPick(Activity a, String path) {
         if (!analogPicking) return false;
         analogPicking = false;
         try {

@@ -258,3 +258,11 @@ Each release: tag `vN`, title `HryFine YUGGWRLD vN`, asset `HryFine_YUGGWRLD_vN.
 - 92EA black-glyph root cause fixed in code (re-cleaned); device test pending.
 
 **Next:** Yugg device-tests v17 (9437 minutes, 92EA, month + year rendering). On feedback: refine kind mapping, then P3–P6.
+
+---
+
+## v18 — Hotfix: IllegalAccessError in WatchFaceEditActivity (built + signed 31 Dec 2026)
+
+**Build:** `HryFine_YUGGWRLD_v18.apk`, 101,232,957 bytes, sha256 `9d245d849be2825bd56ef95c21fed80be09c618403affe535b017d26e93d4f3f`. Signed with `context/yuggwrldkeystore.p12` (same key). apksigner verify OK (v2+v3). Built by patching classes7.dex in the v17 APK (only YuggHome access modifiers changed).
+
+**Fix:** `com.yugg.backup.YuggHome` was package-private, so `WatchFaceEditActivity` (in `com.lianhezhuli.hyfit...`) could not invoke its static methods (`nativeResult`, `pickerResult`, `captureAnalogPick`), causing `java.lang.IllegalAccessError` on `onActivityResult`. Made the class `public final` and the three methods `public static` in both `src/v14/com/yugg/backup/YuggHome.java` and `dec/smali_classes7/.../YuggHome.smali`. All v17 changes retained.
