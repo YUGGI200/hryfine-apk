@@ -317,4 +317,8 @@ Each release: tag `vN`, title `HryFine YUGGWRLD vN`, asset `HryFine_YUGGWRLD_vN.
 
 **Pending:** Yugg morning phone/watch test of v21 (checklist in `release/notes-v21.md`).
 
+**Published:**
+- Drive (`isthisthatguyyugg@gmail.com`): `HryFine/v21/HryFine_YUGGWRLD_v21.apk` (id `1ZJNkQacJfp8W2dlwsR683_aCcfjOj015`, https://drive.google.com/file/d/1ZJNkQacJfp8W2dlwsR683_aCcfjOj015/view)
+- GitHub Release `v21` created: https://github.com/YUGGI200/hryfine-apk/releases/tag/v21 (APK asset upload hit `HTTP 401: Bad credentials` on `uploads.github.com`; pending GitHub plugin reconnect to attach binaries to `v20` and `v21`).
+
 
